@@ -68,7 +68,7 @@ async function fs(env, path, method = "GET", body) {
 }
 const toVal = v => v === null ? { nullValue: null } : typeof v === "number" ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : typeof v === "boolean" ? { booleanValue: v } : typeof v === "string" ? { stringValue: v } : Array.isArray(v) ? { arrayValue: { values: v.map(toVal) } } : { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, toVal(x)])) } };
 const fromVal = v => !v ? null : "stringValue" in v ? v.stringValue : "integerValue" in v ? +v.integerValue : "doubleValue" in v ? v.doubleValue : "booleanValue" in v ? v.booleanValue : "arrayValue" in v ? (v.arrayValue.values || []).map(fromVal) : "mapValue" in v ? fromDoc(v.mapValue) : null;
-const fromDoc = d => d?.fields ? Object.fromEntries(Object.entries(d.fields).map(([k, v]) => [k, fromVal(v)])) : null;
+const fromDoc = d => d == null ? null : Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, fromVal(v)]));
 const toDoc = o => ({ fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, toVal(v)])) });
 const getDoc = async (env, col, id) => fromDoc(await fs(env, `/${col}/${id}`));
 const setDoc = async (env, col, id, o) => fs(env, `/${col}/${id}`, "PATCH", toDoc(o));
