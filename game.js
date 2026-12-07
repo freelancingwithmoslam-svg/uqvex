@@ -103,7 +103,12 @@ let S = DEF();
       const initData = window.Telegram?.WebApp?.initData || "";
       const dev = localStorage.getItem("uqvex_device") || ("dev_" + Math.random().toString(36).slice(2, 12));
       localStorage.setItem("uqvex_device", dev);
-      const a = await api("/api/auth", { initData, deviceId: dev, ref: new URLSearchParams(location.search).get("ref") || "" });
+      // Referral links open the app with ?startapp=ref_<code>; Telegram
+      // delivers that as initData's start_param — NOT as a page URL param,
+      // which is why referrals were never attributed before.
+      const sp = new URLSearchParams(initData).get("start_param") || new URLSearchParams(location.search).get("tgWebAppStartParam") || "";
+      const ref = sp.startsWith("ref_") ? sp.slice(4) : (new URLSearchParams(location.search).get("ref") || "");
+      const a = await api("/api/auth", { initData, deviceId: dev, ref });
       session = a.session; localStorage.setItem("uqvex_session", session);
       S = fixState(Object.assign(DEF(), a.state)); tgUser = a.user; apiMode = true;
     } catch (e) { apiMode = false; }
@@ -231,10 +236,10 @@ let S = DEF();
     <p style="margin:12px 0">Your code: <b>${S.refCode || "— (open via Telegram)"}</b></p>
     <div class="switchrow"><button class="btn-gold" data-act="share">Share</button><button class="btn-ghost" data-act="copylink" data-link="${link}">Copy link</button></div></div>
     <div class="grid2">
-      <div class="mcard"><p class="mut">Friends</p><p class="big">0</p></div>
-      <div class="mcard"><p class="mut">Earned (TON)</p><p class="big">0</p></div>
-      <div class="mcard"><p class="mut">Level 2 friends</p><p class="big">0</p></div>
-      <div class="mcard"><p class="mut">Earned L2 (TON)</p><p class="big">0</p></div>
+      <div class="mcard"><p class="mut">Friends</p><p class="big">${S.refFriends || 0}</p></div>
+      <div class="mcard"><p class="mut">Earned (TON)</p><p class="big">${S.earnedRefTon || 0}</p></div>
+      <div class="mcard"><p class="mut">Level 2 friends</p><p class="big">${S.refFriendsL2 || 0}</p></div>
+      <div class="mcard"><p class="mut">Earned L2 (TON)</p><p class="big">${S.earnedRefTonL2 || 0}</p></div>
     </div>
     <div class="card"><h3>How it works</h3><p class="mut" style="margin-top:6px">Share your link with friends — Earn ${CAT.economy.referralL1Percent}% of every referral's deposit — Level 2 referrals pay ${CAT.economy.referralL2Percent}% more. Payouts land in your TON wallet instantly.</p></div>`;
   }
