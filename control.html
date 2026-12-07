@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uqvex — Control Panel (Phase 2)</title>
+<!-- ================================================================
+     PHASE 2 — not part of the Phase-1 game release.
+     Design & content reference: the owner's DeepShaft control-panel
+     screenshots (Screenshot_17–40). Menu, fields and layout follow
+     those screenshots exactly; branding is renamed to Uqvex.
+     Backend: ../worker.js /api/admin/* endpoints.
+     To ship: copy this file + panel.js into ../public/ (firebase.json
+     already maps /control → control.html).
+================================================================= -->
+<style>
+:root{--bg:#05080f;--panel:#0f172a;--panel2:#16223c;--line:#22314f;--gold:#f5b301;--gold2:#ffd34d;--cyan:#22d3ee;--red:#f87171;--green:#4ade80;--text:#f1f5f9;--mut:#8ea0bd}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,'Segoe UI',Roboto,sans-serif;display:flex;min-height:100vh}
+aside{width:225px;background:#0a1120;border-right:1px solid var(--line);padding:14px 10px;position:fixed;top:0;bottom:0;overflow:auto}
+aside h2{font-size:15px;letter-spacing:.06em;padding:4px 8px}
+aside h2 span{display:block;font-size:9px;color:var(--mut);letter-spacing:.28em}
+aside h4{font-size:10px;color:var(--mut);letter-spacing:.18em;margin:16px 8px 6px}
+aside button{display:flex;gap:8px;width:100%;text-align:left;background:none;border:none;color:var(--mut);padding:8px;border-radius:9px;font-size:13.5px;cursor:pointer}
+aside button.on{background:#1c2a47;color:var(--gold)}
+main{flex:1;margin-left:225px;padding:18px 22px;max-width:1180px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px}
+.stat b{font-size:24px;display:block;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{color:var(--mut);text-align:left;font-size:11px;letter-spacing:.08em;padding:8px}
+td{padding:8px;border-top:1px solid var(--line)}
+input,select,textarea{background:#0a1120;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px 11px;width:100%;font-family:inherit}
+label{font-size:11px;color:var(--mut);letter-spacing:.06em;display:block;margin:10px 0 4px}
+.btn{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#231a00;border:none;padding:10px 16px;border-radius:10px;font-weight:800;cursor:pointer}
+.btn2{background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:9px 14px;border-radius:10px;cursor:pointer;font-weight:700}
+.btnR{background:#7f1d1d;color:#fecaca;border:none;padding:6px 10px;border-radius:8px;cursor:pointer}
+.btnS{padding:6px 10px;font-size:12px}
+.on{color:var(--green);font-weight:800}.off{color:var(--mut)}
+.tgl{width:46px;height:24px;border-radius:999px;background:#334155;position:relative;cursor:pointer;display:inline-block;vertical-align:middle}
+.tgl::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#94a3b8;transition:.2s}
+.tgl.y{background:var(--gold)}.tgl.y::after{left:25px;background:#fff}
+.row{display:flex;gap:12px}.row>*{flex:1}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.pill{font-size:12px;background:var(--panel2);border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+#login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9}
+.mut{color:var(--mut);font-size:12px}
+h1{font-size:20px}
+.tag{font-size:10px;background:#713f12;color:#fde68a;padding:2px 8px;border-radius:999px;font-weight:800}
+</style>
+</head>
+<body>
+<div id="login"><div class="card" style="width:330px">
+  <h2>⛏️ UQVEX <span class="mut" style="letter-spacing:.25em;font-size:10px">CONTROL PANEL</span></h2>
+  <label>ADMIN PASSWORD</label><input id="pw" type="password" placeholder="Admin password">
+  <button class="btn" style="width:100%;margin-top:14px" id="loginBtn">Login</button>
+  <p class="mut" style="margin-top:10px">Demo mode (no Worker yet): password <b>admin123</b> — change it via the ADMIN_PASSWORD Worker secret before launch.</p>
+</div></div>
+
+<aside id="side"></aside>
+<main><div class="top"><h1 id="title">Dashboard</h1><div><span class="pill">● <span id="onlineN">0</span> online</span> <button class="btn2 btnS" onclick="render()">↻ Refresh</button> <span class="pill">Auto: Off</span></div></div><div id="view"></div></main>
+
+<script src="../public/config.js"></script>
+<script src="../public/catalog.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>

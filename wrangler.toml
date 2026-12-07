@@ -1,0 +1,11 @@
+name = "uqvex-api"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+# Non-secret config. Secrets go through `wrangler secret put`:
+#   BOT_TOKEN, SESSION_SECRET, ADMIN_PASSWORD, FIREBASE_PRIVATE_KEY
+[vars]
+FIREBASE_PROJECT_ID = "REPLACE_WITH_PROJECT_ID"
+FIREBASE_CLIENT_EMAIL = "REPLACE_WITH_SERVICE_ACCOUNT@REPLACE_WITH_PROJECT_ID.iam.gserviceaccount.com"
+APP_URL = "https://REPLACE_WITH_PROJECT_ID.web.app"
+ALLOW_DEMO_AUTH = "false"

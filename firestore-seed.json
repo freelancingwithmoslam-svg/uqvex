@@ -1,0 +1,689 @@
+{
+  "maps/verdant_hollow": {
+    "name": "Verdant Hollow",
+    "sub": "Starter shaft",
+    "desc": "Lush green hills rich in crystal deposits.",
+    "mult": 1,
+    "hpMult": 1,
+    "reqLevel": 0,
+    "costOre": 0
+  },
+  "maps/ember_depths": {
+    "name": "Ember Depths",
+    "sub": "Warm veins",
+    "desc": "Warm veins glowing under the rock.",
+    "mult": 1.6,
+    "hpMult": 1.5,
+    "reqLevel": 6,
+    "costOre": 6000
+  },
+  "maps/crystal_caverns": {
+    "name": "Crystal Caverns",
+    "sub": "Frozen ore",
+    "desc": "Cold crystals humming with energy.",
+    "mult": 2.4,
+    "hpMult": 2.2,
+    "reqLevel": 12,
+    "costOre": 25000
+  },
+  "maps/obsidian_abyss": {
+    "name": "Obsidian Abyss",
+    "sub": "Gem rich",
+    "desc": "Dark pressure, richer seams.",
+    "mult": 3.5,
+    "hpMult": 3.4,
+    "reqLevel": 20,
+    "costOre": 90000
+  },
+  "maps/void_trench": {
+    "name": "Void Trench",
+    "sub": "Molten gold",
+    "desc": "Endless dark beyond the last lantern.",
+    "mult": 5,
+    "hpMult": 5,
+    "reqLevel": 32,
+    "costOre": 260000
+  },
+  "maps/celestial_core": {
+    "name": "Celestial Core",
+    "sub": "Beyond reality",
+    "desc": "Pure energy at the heart of the world.",
+    "mult": 8,
+    "hpMult": 8,
+    "reqLevel": 50,
+    "costOre": 750000
+  },
+  "miners/mn_free_starter_miner": {
+    "name": "Free Starter Miner",
+    "rarity": "common",
+    "priceTon": 0,
+    "rateOrePerSec": 0.0023,
+    "power": 0.0023
+  },
+  "miners/mn_stone_breaker": {
+    "name": "Stone Breaker",
+    "rarity": "common",
+    "priceTon": 1,
+    "rateOrePerSec": 0.003193,
+    "power": 6
+  },
+  "miners/mn_copper_claw": {
+    "name": "Copper Claw",
+    "rarity": "common",
+    "priceTon": 1.5,
+    "rateOrePerSec": 0.004087,
+    "power": 8
+  },
+  "miners/mn_coal_driller": {
+    "name": "Coal Driller",
+    "rarity": "common",
+    "priceTon": 2,
+    "rateOrePerSec": 0.00498,
+    "power": 11
+  },
+  "miners/mn_iron_picker": {
+    "name": "Iron Picker",
+    "rarity": "common",
+    "priceTon": 2.5,
+    "rateOrePerSec": 0.005873,
+    "power": 14
+  },
+  "miners/mn_bronze_smasher": {
+    "name": "Bronze Smasher",
+    "rarity": "common",
+    "priceTon": 3,
+    "rateOrePerSec": 0.006767,
+    "power": 17
+  },
+  "miners/mn_tin_scratcher": {
+    "name": "Tin Scratcher",
+    "rarity": "common",
+    "priceTon": 3.5,
+    "rateOrePerSec": 0.00766,
+    "power": 19
+  },
+  "miners/mn_quartz_chipper": {
+    "name": "Quartz Chipper",
+    "rarity": "common",
+    "priceTon": 4,
+    "rateOrePerSec": 0.008553,
+    "power": 22
+  },
+  "miners/mn_granite_grinder": {
+    "name": "Granite Grinder",
+    "rarity": "common",
+    "priceTon": 4.5,
+    "rateOrePerSec": 0.009447,
+    "power": 25
+  },
+  "miners/mn_slate_splitter": {
+    "name": "Slate Splitter",
+    "rarity": "common",
+    "priceTon": 5,
+    "rateOrePerSec": 0.01034,
+    "power": 27
+  },
+  "miners/mn_obsidian_ore": {
+    "name": "Obsidian Ore",
+    "rarity": "common",
+    "priceTon": 5.5,
+    "rateOrePerSec": 0.011233,
+    "power": 30
+  },
+  "miners/mn_shadow_digger": {
+    "name": "Shadow Digger",
+    "rarity": "uncommon",
+    "priceTon": 6,
+    "rateOrePerSec": 0.012127,
+    "power": 33
+  },
+  "miners/mn_frost_hammer": {
+    "name": "Frost Hammer",
+    "rarity": "uncommon",
+    "priceTon": 7,
+    "rateOrePerSec": 0.01302,
+    "power": 35
+  },
+  "miners/mn_ember_excavator": {
+    "name": "Ember Excavator",
+    "rarity": "uncommon",
+    "priceTon": 8,
+    "rateOrePerSec": 0.013913,
+    "power": 38
+  },
+  "miners/mn_storm_breaker": {
+    "name": "Storm Breaker",
+    "rarity": "uncommon",
+    "priceTon": 9,
+    "rateOrePerSec": 0.014807,
+    "power": 41
+  },
+  "miners/mn_void_claw": {
+    "name": "Void Claw",
+    "rarity": "uncommon",
+    "priceTon": 10,
+    "rateOrePerSec": 0.0157,
+    "power": 44
+  },
+  "miners/mn_crystal_miner": {
+    "name": "Crystal Miner",
+    "rarity": "uncommon",
+    "priceTon": 11,
+    "rateOrePerSec": 0.016593,
+    "power": 46
+  },
+  "miners/mn_magma_driller": {
+    "name": "Magma Driller",
+    "rarity": "uncommon",
+    "priceTon": 12,
+    "rateOrePerSec": 0.017487,
+    "power": 49
+  },
+  "miners/mn_thunder_pick": {
+    "name": "Thunder Pick",
+    "rarity": "uncommon",
+    "priceTon": 13,
+    "rateOrePerSec": 0.01838,
+    "power": 52
+  },
+  "miners/mn_ice_crusher": {
+    "name": "Ice Crusher",
+    "rarity": "uncommon",
+    "priceTon": 14,
+    "rateOrePerSec": 0.019273,
+    "power": 54
+  },
+  "miners/mn_flame_digger": {
+    "name": "Flame Digger",
+    "rarity": "uncommon",
+    "priceTon": 15,
+    "rateOrePerSec": 0.020167,
+    "power": 57
+  },
+  "miners/mn_gold_rusher": {
+    "name": "Gold Rusher",
+    "rarity": "rare",
+    "priceTon": 16,
+    "rateOrePerSec": 0.02106,
+    "power": 60
+  },
+  "miners/mn_diamond_drill": {
+    "name": "Diamond Drill",
+    "rarity": "rare",
+    "priceTon": 18,
+    "rateOrePerSec": 0.021953,
+    "power": 62
+  },
+  "miners/mn_platinum_pro": {
+    "name": "Platinum Pro",
+    "rarity": "rare",
+    "priceTon": 20,
+    "rateOrePerSec": 0.022847,
+    "power": 65
+  },
+  "miners/mn_titanium_titan": {
+    "name": "Titanium Titan",
+    "rarity": "rare",
+    "priceTon": 22,
+    "rateOrePerSec": 0.02374,
+    "power": 68
+  },
+  "miners/mn_cobalt_crusher": {
+    "name": "Cobalt Crusher",
+    "rarity": "rare",
+    "priceTon": 24,
+    "rateOrePerSec": 0.024633,
+    "power": 71
+  },
+  "miners/mn_nickel_noble": {
+    "name": "Nickel Noble",
+    "rarity": "rare",
+    "priceTon": 26,
+    "rateOrePerSec": 0.025527,
+    "power": 73
+  },
+  "miners/mn_jade_jaw": {
+    "name": "Jade Jaw",
+    "rarity": "rare",
+    "priceTon": 28,
+    "rateOrePerSec": 0.02642,
+    "power": 76
+  },
+  "miners/mn_ruby_rocker": {
+    "name": "Ruby Rocker",
+    "rarity": "rare",
+    "priceTon": 30,
+    "rateOrePerSec": 0.027313,
+    "power": 79
+  },
+  "miners/mn_sapphire_smasher": {
+    "name": "Sapphire Smasher",
+    "rarity": "rare",
+    "priceTon": 32,
+    "rateOrePerSec": 0.028207,
+    "power": 81
+  },
+  "miners/mn_emerald_excavator": {
+    "name": "Emerald Excavator",
+    "rarity": "rare",
+    "priceTon": 34,
+    "rateOrePerSec": 0.0291,
+    "power": 84
+  },
+  "miners/mn_topaz_tunneler": {
+    "name": "Topaz Tunneler",
+    "rarity": "rare",
+    "priceTon": 36,
+    "rateOrePerSec": 0.029993,
+    "power": 87
+  },
+  "miners/mn_amethyst_annihilator": {
+    "name": "Amethyst Annihilator",
+    "rarity": "rare",
+    "priceTon": 38,
+    "rateOrePerSec": 0.030887,
+    "power": 89
+  },
+  "miners/mn_dragon_digger": {
+    "name": "Dragon Digger",
+    "rarity": "rare",
+    "priceTon": 40,
+    "rateOrePerSec": 0.03178,
+    "power": 92
+  },
+  "miners/mn_phoenix_picker": {
+    "name": "Phoenix Picker",
+    "rarity": "epic",
+    "priceTon": 42,
+    "rateOrePerSec": 0.032673,
+    "power": 95
+  },
+  "miners/mn_kraken_crusher": {
+    "name": "Kraken Crusher",
+    "rarity": "epic",
+    "priceTon": 45,
+    "rateOrePerSec": 0.033567,
+    "power": 98
+  },
+  "miners/mn_hydra_hammer": {
+    "name": "Hydra Hammer",
+    "rarity": "epic",
+    "priceTon": 48,
+    "rateOrePerSec": 0.03446,
+    "power": 100
+  },
+  "miners/mn_griffin_grabber": {
+    "name": "Griffin Grabber",
+    "rarity": "epic",
+    "priceTon": 51,
+    "rateOrePerSec": 0.035353,
+    "power": 103
+  },
+  "miners/mn_unicorn_uprooter": {
+    "name": "Unicorn Uprooter",
+    "rarity": "epic",
+    "priceTon": 54,
+    "rateOrePerSec": 0.036247,
+    "power": 106
+  },
+  "miners/mn_basilisk_breaker": {
+    "name": "Basilisk Breaker",
+    "rarity": "epic",
+    "priceTon": 57,
+    "rateOrePerSec": 0.03714,
+    "power": 108
+  },
+  "miners/mn_chimera_chipper": {
+    "name": "Chimera Chipper",
+    "rarity": "epic",
+    "priceTon": 60,
+    "rateOrePerSec": 0.038033,
+    "power": 111
+  },
+  "miners/mn_wyrm_whacker": {
+    "name": "Wyrm Whacker",
+    "rarity": "epic",
+    "priceTon": 63,
+    "rateOrePerSec": 0.038927,
+    "power": 114
+  },
+  "miners/mn_golem_grinder": {
+    "name": "Golem Grinder",
+    "rarity": "epic",
+    "priceTon": 66,
+    "rateOrePerSec": 0.03982,
+    "power": 116
+  },
+  "miners/mn_titan_tunneler": {
+    "name": "Titan Tunneler",
+    "rarity": "epic",
+    "priceTon": 69,
+    "rateOrePerSec": 0.040713,
+    "power": 119
+  },
+  "miners/mn_colossus_crusher": {
+    "name": "Colossus Crusher",
+    "rarity": "epic",
+    "priceTon": 72,
+    "rateOrePerSec": 0.041607,
+    "power": 122
+  },
+  "miners/mn_leviathan_lithifier": {
+    "name": "Leviathan Lithifier",
+    "rarity": "epic",
+    "priceTon": 75,
+    "rateOrePerSec": 0.0425,
+    "power": 125
+  },
+  "miners/mn_behemoth_breaker": {
+    "name": "Behemoth Breaker",
+    "rarity": "epic",
+    "priceTon": 78,
+    "rateOrePerSec": 0.043393,
+    "power": 127
+  },
+  "miners/mn_celestial_digger": {
+    "name": "Celestial Digger",
+    "rarity": "epic",
+    "priceTon": 81,
+    "rateOrePerSec": 0.044287,
+    "power": 130
+  },
+  "miners/mn_astral_excavator": {
+    "name": "Astral Excavator",
+    "rarity": "legendary",
+    "priceTon": 85,
+    "rateOrePerSec": 0.04518,
+    "power": 133
+  },
+  "miners/mn_cosmic_crusher": {
+    "name": "Cosmic Crusher",
+    "rarity": "legendary",
+    "priceTon": 90,
+    "rateOrePerSec": 0.046073,
+    "power": 135
+  },
+  "miners/mn_nebula_noble": {
+    "name": "Nebula Noble",
+    "rarity": "legendary",
+    "priceTon": 95,
+    "rateOrePerSec": 0.046967,
+    "power": 138
+  },
+  "miners/mn_galaxy_grabber": {
+    "name": "Galaxy Grabber",
+    "rarity": "legendary",
+    "priceTon": 100,
+    "rateOrePerSec": 0.04786,
+    "power": 141
+  },
+  "miners/mn_stellar_smasher": {
+    "name": "Stellar Smasher",
+    "rarity": "legendary",
+    "priceTon": 105,
+    "rateOrePerSec": 0.048753,
+    "power": 143
+  },
+  "miners/mn_void_voyager": {
+    "name": "Void Voyager",
+    "rarity": "legendary",
+    "priceTon": 110,
+    "rateOrePerSec": 0.049647,
+    "power": 146
+  },
+  "miners/mn_quantum_quarry": {
+    "name": "Quantum Quarry",
+    "rarity": "legendary",
+    "priceTon": 115,
+    "rateOrePerSec": 0.05054,
+    "power": 149
+  },
+  "miners/mn_infinite_iron": {
+    "name": "Infinite Iron",
+    "rarity": "legendary",
+    "priceTon": 120,
+    "rateOrePerSec": 0.051433,
+    "power": 152
+  },
+  "miners/mn_eternal_excavator": {
+    "name": "Eternal Excavator",
+    "rarity": "legendary",
+    "priceTon": 125,
+    "rateOrePerSec": 0.052327,
+    "power": 154
+  },
+  "miners/mn_primal_pick": {
+    "name": "Primal Pick",
+    "rarity": "legendary",
+    "priceTon": 130,
+    "rateOrePerSec": 0.05322,
+    "power": 157
+  },
+  "miners/mn_genesis_grinder": {
+    "name": "Genesis Grinder",
+    "rarity": "legendary",
+    "priceTon": 135,
+    "rateOrePerSec": 0.054113,
+    "power": 160
+  },
+  "miners/mn_omega_ore": {
+    "name": "Omega Ore",
+    "rarity": "legendary",
+    "priceTon": 140,
+    "rateOrePerSec": 0.055007,
+    "power": 162
+  },
+  "miners/mn_apex_annihilator": {
+    "name": "Apex Annihilator",
+    "rarity": "legendary",
+    "priceTon": 145,
+    "rateOrePerSec": 0.0559,
+    "power": 165
+  },
+  "gear/gr_pickaxe_grip": {
+    "name": "Pickaxe Grip",
+    "slot": "pickaxe",
+    "rateOrePerSec": 0.001,
+    "pctPerMin": 2,
+    "costOre": 1200,
+    "costGem": 0,
+    "priceTon": 1,
+    "reqLevel": 3
+  },
+  "gear/gr_reinforced_boots": {
+    "name": "Reinforced Boots",
+    "slot": "cart",
+    "rateOrePerSec": 0.002,
+    "pctPerMin": 3,
+    "costOre": 8000,
+    "costGem": 0,
+    "priceTon": 3,
+    "reqLevel": 6
+  },
+  "gear/gr_titanium_helmet": {
+    "name": "Titanium Helmet",
+    "slot": "lamp",
+    "rateOrePerSec": 0.003,
+    "pctPerMin": 4,
+    "costOre": 20000,
+    "costGem": 3,
+    "priceTon": 5,
+    "reqLevel": 9
+  },
+  "gear/gr_reinforced_drill": {
+    "name": "Reinforced Drill",
+    "slot": "pickaxe",
+    "rateOrePerSec": 0.005,
+    "pctPerMin": 5,
+    "costOre": 30000,
+    "costGem": 2,
+    "priceTon": 8,
+    "reqLevel": 12
+  },
+  "gear/gr_quantum_pickaxe": {
+    "name": "Quantum Pickaxe",
+    "slot": "pickaxe",
+    "rateOrePerSec": 0.008,
+    "pctPerMin": 8,
+    "costOre": 120000,
+    "costGem": 8,
+    "priceTon": 12,
+    "reqLevel": 15
+  },
+  "gear/gr_plasma_drill": {
+    "name": "Plasma Drill",
+    "slot": "lamp",
+    "rateOrePerSec": 0.012,
+    "pctPerMin": 10,
+    "costOre": 180000,
+    "costGem": 10,
+    "priceTon": 20,
+    "reqLevel": 20
+  },
+  "gear/gr_aether_excavator": {
+    "name": "Aether Excavator",
+    "slot": "cart",
+    "rateOrePerSec": 0.02,
+    "pctPerMin": 15,
+    "costOre": 250000,
+    "costGem": 12,
+    "priceTon": 35,
+    "reqLevel": 25
+  },
+  "gemPacks/gp_emerald": {
+    "label": "Emerald Pack",
+    "gems": 100,
+    "priceTon": 1,
+    "bonusPercent": 0
+  },
+  "gemPacks/gp_ruby": {
+    "label": "Ruby Pack",
+    "gems": 550,
+    "priceTon": 5,
+    "bonusPercent": 10
+  },
+  "gemPacks/gp_diamond": {
+    "label": "Diamond Pack",
+    "gems": 1200,
+    "priceTon": 10,
+    "bonusPercent": 20
+  },
+  "gemPacks/gp_royal": {
+    "label": "Royal Pack",
+    "gems": 3000,
+    "priceTon": 25,
+    "bonusPercent": 30
+  },
+  "boosts/bs_drill_overdrive": {
+    "name": "Drill Overdrive",
+    "mult": 2,
+    "minutes": 30,
+    "priceTon": 0.25,
+    "priceGem": 10
+  },
+  "boosts/bs_magma_reactor": {
+    "name": "Magma Reactor",
+    "mult": 3,
+    "minutes": 60,
+    "priceTon": 0.6,
+    "priceGem": 0
+  },
+  "tasks/task_daily_dig": {
+    "title": "Daily Dig",
+    "description": "Mine 500 ORE to earn 100 ORE",
+    "type": "mine",
+    "target": 500,
+    "rewardOre": 100,
+    "rewardGem": 0,
+    "rewardXp": 10
+  },
+  "tasks/task_weekend_rush": {
+    "title": "Weekend Rush",
+    "description": "Mine 5K ORE to earn 300 ORE",
+    "type": "mine",
+    "target": 5000,
+    "rewardOre": 300,
+    "rewardGem": 0,
+    "rewardXp": 25
+  },
+  "channels/ch_1": {
+    "name": "Uqvex Official",
+    "username": "@REPLACE_WITH_CHANNEL",
+    "url": "https://t.me/REPLACE_WITH_CHANNEL",
+    "mandatory": true
+  },
+  "channels/ch_2": {
+    "name": "Uqvex Community Chat",
+    "username": "@REPLACE_WITH_CHAT",
+    "url": "https://t.me/REPLACE_WITH_CHAT",
+    "mandatory": true
+  },
+  "settings/economy": {
+    "fieldsPerMine": 6,
+    "tickMs": 1000,
+    "offlineHoursCap": 8,
+    "offlineEfficiency": 0.6,
+    "veinHpBase": 55,
+    "veinValueBase": 42,
+    "gemDropChance": 0.06,
+    "respawnMinSec": 6,
+    "respawnMaxSec": 16,
+    "upgradePowerStep": 0.22,
+    "upgradeCostMult": 1.35,
+    "swapFeePercent": 2,
+    "oreToGemRate": 5000,
+    "gemToOreRate": 4200,
+    "minOreSwap": 500,
+    "minGemSwap": 1,
+    "dailyBaseOre": 600,
+    "dailyBaseGem": 2,
+    "streakStep": 0.25,
+    "streakCapMult": 3,
+    "swapOrePerTon": 20000,
+    "gemAirdrop": 8,
+    "referralL1Percent": 10,
+    "referralL2Percent": 5
+  },
+  "settings/app": {
+    "appName": "Uqvex",
+    "version": "1.0.0",
+    "antiMultiAccount": true,
+    "maintenanceMode": false,
+    "checkIntervalSec": 30
+  },
+  "settings/security": {
+    "antiMultiAccount": true,
+    "antiCheat": true,
+    "captchaOnSignup": true,
+    "bruteForceProtection": true,
+    "rateLimitIp": true,
+    "rateLimitUser": true,
+    "rateLimitDevice": true,
+    "auditLog": true,
+    "maxDevicesPerUser": 1,
+    "tempBanHours": 24
+  },
+  "settings/automations": {
+    "autoProcessWithdrawals": false,
+    "autoConfirmDeposits": false,
+    "autoRewardReferrals": true,
+    "autoVerifyTasks": true,
+    "streakRewards": true,
+    "dailyChallenge": true,
+    "weeklyChallenge": true,
+    "monthlyChallenge": true,
+    "achievements": true,
+    "leaderboard": true,
+    "autoBackupDaily": true,
+    "realTimeSync": true
+  },
+  "redeemCodes/UQV-WELCOME": {
+    "code": "UQV-WELCOME",
+    "rewardOre": 50000,
+    "rewardGem": 2,
+    "uses": 0,
+    "maxUses": 500,
+    "expiresAt": 1797256120019,
+    "enabled": true
+  }
+}

@@ -1,0 +1,53 @@
+rules_version = '2';
+// Uqvex Firestore rules — design principle (spec §7):
+// ALL writes that touch money/balances happen ONLY through the
+// Cloudflare Worker, which uses a service account (service
+// accounts bypass these rules). Clients may read public game
+// config and their own player doc; they can NEVER write a
+// balance, another player's doc, or any config — so a modified
+// client cannot mint ORE/GEM/TON.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(tgId) { return isSignedIn() && request.auth.token.tgId == tgId; }
+
+    // ---- Public game config: read-only for everyone ----
+    match /maps/{id}      { allow read: if true; allow write: if false; }
+    match /miners/{id}    { allow read: if true; allow write: if false; }
+    match /gear/{id}      { allow read: if true; allow write: if false; }
+    match /gemPacks/{id}  { allow read: if true; allow write: if false; }
+    match /boosts/{id}    { allow read: if true; allow write: if false; }
+    match /tasks/{id}     { allow read: if true; allow write: if false; }
+    match /channels/{id}  { allow read: if true; allow write: if false; }
+    match /settings/{id}  { allow read: if true; allow write: if false; }
+
+    // ---- Players: read own doc only; NO client writes at all.
+    // Balance integrity = balances exist only as Worker writes.
+    match /players/{tgId} {
+      allow read: if isOwner(tgId);
+      allow write: if false;
+      // In-app inbox: panel/bot pushes commands & notifications here.
+      match /inbox/{msgId} {
+        allow read: if isOwner(tgId);
+        allow update: if isOwner(tgId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+        allow create, delete: if false;
+      }
+    }
+
+    // ---- One account per device: device bindings are Worker-only ----
+    match /devices/{deviceId} { allow read, write: if false; }
+
+    // ---- Finance & ops: Worker-only ----
+    match /deposits/{id}     { allow read: if isOwner(resource.data.tgId); allow write: if false; }
+    match /withdrawals/{id}  { allow read: if isOwner(resource.data.tgId); allow write: if false; }
+    match /transactions/{id} { allow read: if isOwner(resource.data.tgId); allow write: if false; }
+    match /redeemCodes/{code} { allow read, write: if false; }  // codes never exposed to clients
+    match /partners/{id}     { allow read, write: if false; }
+    match /broadcasts/{id}   { allow read: if true;  allow write: if false; }
+    match /auditLogs/{id}    { allow read, write: if false; }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}

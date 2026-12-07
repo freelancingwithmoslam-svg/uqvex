@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Uqvex — Idle Mining Empire</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="config.js"></script>
+<script src="catalog.js"></script>
+</head>
+<body>
+<div id="toast"></div>
+
+<!-- ============ JOIN GATE ============ -->
+<div id="gate">
+  <div class="logohex"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 3.5 20.5 9.5M4 20l6.2-6.2M13 4l7 7-2.5 2.5-7-7zM6.5 12.5l5 5L9 20l-5-5z"/></svg></div>
+  <h1 style="margin-top:16px;letter-spacing:.14em">UQVEX</h1>
+  <p class="mut" style="letter-spacing:.3em;margin:4px 0 18px">IDLE MINING EMPIRE</p>
+  <p style="max-width:320px;font-size:14px">Uqvex runs on a member-only economy. Join both channels to unlock the full game and earn rewards.</p>
+  <div id="gateChannels" style="width:100%;max-width:340px;margin:18px 0"></div>
+  <p class="mut">We check membership live</p>
+  <button class="btn-gold" id="gateCheck" style="max-width:340px;margin-top:10px">Check &amp; Start Mining</button>
+  <p class="mut" style="margin-top:16px">Powered by TON • Earn real rewards • v1.0.0</p>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app" class="hidden">
+  <div class="balbar">
+    <span class="pill">⛏️ <span id="balOre">0</span> ORE</span>
+    <span class="pill">💎 <span id="balGem">0</span> GEM</span>
+    <span class="pill">💠 <span id="balTon">0</span> TON</span>
+  </div>
+  <main id="view"></main>
+  <nav id="nav"></nav>
+</div>
+
+<!-- bottom sheet -->
+<div id="sheetWrap"><div id="sheet"></div></div>
+
+<script src="game.js"></script>
+</body>
+</html>
