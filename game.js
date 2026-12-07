@@ -110,7 +110,12 @@
   }
   $("#gateCheck").addEventListener("click", async () => {
     // In API mode the Worker verifies channel membership via the Bot API.
-    if (apiMode) { try { const r = await api("/api/check-membership", {}); if (!r.ok) { toast("Please join both channels first"); return; } } catch (e) {} }
+        // Fail-closed: any error or non-member result keeps the gate shut.
+    if (apiMode) {
+      let r;
+      try { r = await api("/api/check-membership", {}); } catch (e) { toast("Could not verify membership — check your connection and try again"); return; }
+      if (!r || !r.ok) { toast("Please join both channels first"); return; }
+    }
     $("#gate").classList.add("hidden"); $("#app").classList.remove("hidden"); render();
     toast("Welcome! You can start mining now.");
   });
@@ -121,14 +126,19 @@
   $("#nav").innerHTML = TABS.map(([id, label, icon]) => `<button data-tab="${id}">${ic(icon)}${label}</button>`).join("");
   $("#nav").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (!b) return; tab = b.dataset.tab; menuPage = null; render(); });
 
-  function render() {
+    function render() {
     document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
     const v = $("#view");
-    if (tab === "dig") v.innerHTML = viewDig();
-    else if (tab === "jobs") v.innerHTML = viewJobs();
-    else if (tab === "shop") v.innerHTML = viewShop();
-    else if (tab === "crew") v.innerHTML = viewCrew();
-    else v.innerHTML = menuPage === "wallet" ? viewWallet() : menuPage === "tx" ? viewTx() : menuPage === "settings" ? viewSettings() : menuPage === "about" ? viewAbout() : viewMenu();
+    try {
+      if (tab === "dig") v.innerHTML = viewDig();
+      else if (tab === "jobs") v.innerHTML = viewJobs();
+      else if (tab === "shop") v.innerHTML = viewShop();
+      else if (tab === "crew") v.innerHTML = viewCrew();
+      else v.innerHTML = menuPage === "wallet" ? viewWallet() : menuPage === "tx" ? viewTx() : menuPage === "settings" ? viewSettings() : menuPage === "about" ? viewAbout() : viewMenu();
+    } catch (e) {
+      v.innerHTML = `<div class="card"><h3>⚠️ Something went wrong</h3><p class="mut" style="margin:8px 0">This screen failed to load (${e.message}). Please close and reopen the app.</p></div>`;
+      return;
+    }
     bind(v); tick();
   }
 
@@ -303,18 +313,24 @@
       <p class="mut" style="margin-top:8px">Your balance: ${fmt(S.gem)} GEM • Paying with TON opens TON Connect and creates a purchase.</p></div>`);
   }
   function sheetAssign(siteIdx) {
-    const free = CAT.miners.filter(m => S.ownedMiners[m.id] > 0 && !Object.values(S.assigned).includes(m.id));
+        const owned = CAT.miners.filter(m => S.ownedMiners[m.id] > 0);
+    const free = owned.filter(m => !Object.values(S.assigned).includes(m.id));
     openSheet(`<h3 style="margin-bottom:10px">Assign miner — Choose a miner for this dig site</h3>` +
       (free.length ? free.map(m => `<div class="card" style="margin:8px 0"><div class="row">${minerAvatar()}<div style="flex:1"><b>${m.name}</b><p class="mut">+${m.rateOrePerSec} ORE/s</p></div><button class="btn-gold" style="width:auto" data-act="assign" data-site="${siteIdx}" data-id="${m.id}">Assign</button></div></div>`).join("")
+        : !owned.length ? `<p class="mut">You don't own any miners yet. Activate the free Starter Miner or hire one in the store first.</p><button class="btn-gold" style="margin-top:10px" data-act="hire">Open store</button>`
         : `<p class="mut">Every owned miner is already working. Hire more miners in the store.</p><button class="btn-gold" style="margin-top:10px" data-act="hire">Open store</button>`));
   }
 
   // ---------- actions ----------
   function addTx(label, amount) { S.tx.push({ label, amount, at: now() }); }
+    // Pure-UI actions must NEVER be sent to the Worker — it only knows
+  // game actions and rejects these as "unknown_action", which used to
+  // break Wallet / Hire / Maps / Settings navigation in API mode.
+  const LOCAL_ONLY = ["maps", "boost", "hire", "share", "copylink", "copyaddr", "wallet", "tx", "settings", "about", "back", "exit", "closex", "exitnow", "swapmax", "tgl", "accent"];
   async function act(action, el) {
     // In API mode, mutating actions are executed by the Worker and the
     // returned server state replaces local state (anti-cheat by design).
-    if (apiMode) {
+    if (apiMode && !LOCAL_ONLY.includes(action)) {
       try {
         const r = await api("/api/action", { action, id: el?.dataset.id, site: el?.dataset.site, amount: $("#swapIn")?.value || $("#wdIn")?.value || undefined, code: $("#redeemIn")?.value || undefined });
         if (r.state) { S = Object.assign(DEF(), r.state); save(); }
