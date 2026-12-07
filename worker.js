@@ -79,6 +79,24 @@ async function listCol(env, col) {
 }
 
 // ---------- config (Firestore collections, cached 60s) ----------
+// Membership in every configured channel: true = member of all,
+// false = known non-member of at least one, null = could not verify now.
+async function checkMembership(env, cfg, tgId) {
+  let unknown = false;
+  for (const ch of cfg.channels || []) {
+    if (!ch.username) continue;
+    try {
+      const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(ch.username)}&user_id=${tgId}`);
+      const j = await r.json().catch(() => ({}));
+      const st = j.result?.status;
+      if (["member", "administrator", "creator"].includes(st)) continue;
+      if (st === "left" || st === "kicked") return false;
+      unknown = true;
+    } catch { unknown = true; }
+  }
+  return unknown ? null : true;
+}
+
 let _cfg = null, _cfgAt = 0;
 async function getConfig(env) {
   if (_cfg && Date.now() - _cfgAt < 60000) return _cfg;
@@ -184,7 +202,12 @@ export default {
         if (dev && dev.tgId !== String(user.id) && (cfg.app?.antiMultiAccount !== false)) return err("device_already_registered", 403);
         let p = await getDoc(env, "players", String(user.id));
         if (!p) { p = newPlayer(user, deviceId, ref); await audit(env, "SIGNUP", { tgId: p.tgId }); }
-        if (p.banned) return err("banned", 403);
+                if (p.banned) return err("banned", 403);
+        // Live re-check on every entry: joining keeps the gate open,
+        // leaving a channel closes it again on the next visit.
+        const mNow = await checkMembership(env, cfg, p.tgId);
+        if (mNow === true) { p.gatePassed = true; p.gatePassedAt = Date.now(); }
+        else if (mNow === false) p.gatePassed = false;
         p.deviceId = deviceId;
         await settle(env, cfg, p);
         await setDoc(env, "players", p.tgId, p);
@@ -205,16 +228,16 @@ export default {
 
       if (path === "/api/state" && req.method === "POST") { await setDoc(env, "players", p.tgId, p); return json({ state: p }); }
 
-      if (path === "/api/check-membership" && req.method === "POST") {
-        let ok = true;
-        for (const ch of cfg.channels) {
-          if (!ch.username) continue;
-          const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(ch.username)}&user_id=${p.tgId}`);
-          const j = await r.json().catch(() => ({}));
-          if (!["member", "administrator", "creator"].includes(j.result?.status)) ok = false;
-        }
-        return json({ ok });
+            if (path === "/api/check-membership" && req.method === "POST") {
+        const m = await checkMembership(env, cfg, p.tgId);
+        if (m === true) { p.gatePassed = true; p.gatePassedAt = Date.now(); await setDoc(env, "players", p.tgId, p); }
+        return json({ ok: m === true });
       }
+
+      // Join gate is enforced server-side: no game action until both
+      // channels are joined (gatePassed is set only by the check above
+      // or by the live re-check at /api/auth).
+      if (!p.gatePassed) return err("join_required", 403);
 
       if (path === "/api/deposit" && req.method === "POST") { // report a TON payment; verified before credit (README §TON)
         const { txHash, amount, item } = await req.json();
