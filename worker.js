@@ -48,7 +48,11 @@ async function googleToken(env) {
   const hdr = b64uJson({ alg: "RS256", typ: "JWT" });
   const t = Math.floor(Date.now() / 1000);
   const pay = b64uJson({ iss: env.FIREBASE_CLIENT_EMAIL, scope: "https://www.googleapis.com/auth/datastore", aud: "https://oauth2.googleapis.com/token", iat: t, exp: t + 3600 });
-  const pem = env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n").replace(/-----BEGIN PRIVATE KEY-----|\-----END PRIVATE KEY-----|\s/g, "");
+    let rawKey = env.FIREBASE_PRIVATE_KEY || "";
+  const k0 = rawKey.indexOf("-----BEGIN PRIVATE KEY-----");
+  const k1 = rawKey.indexOf("-----END PRIVATE KEY-----");
+  if (k0 >= 0 && k1 > k0) rawKey = rawKey.slice(k0, k1);
+  const pem = rawKey.replace(/\\n/g, "\n").replace(/-----BEGIN PRIVATE KEY-----|\-----END PRIVATE KEY-----|\s/g, "");
   const key = await crypto.subtle.importKey("pkcs8", Uint8Array.from(atob(pem), c => c.charCodeAt(0)), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, enc.encode(hdr + "." + pay));
   const jwt = hdr + "." + pay + "." + b64u(sig);
