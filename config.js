@@ -23,13 +23,13 @@ window.UQVEX_CONFIG = {
 
   // --- Telegram ---
   botUsername: "UqvexBot",     // e.g. UqvexBot (no @)
-  supportUrl: "https://t.me/REPLACE_WITH_SUPPORT_CHANNEL",
+  supportUrl: "https://t.me/UqvexOfficial",
 
   // Mandatory-join channels (also stored in Firestore: channels/ collection —
   // Firestore wins when the API is reachable; these are the offline fallback).
   channels: [
-    { name: "Uqvex Official",      username: "@REPLACE_WITH_CHANNEL", url: "https://t.me/REPLACE_WITH_CHANNEL" },
-    { name: "Uqvex Community Chat", username: "@REPLACE_WITH_CHAT",    url: "https://t.me/REPLACE_WITH_CHAT" }
+    { name: "Uqvex Official",      username: "@UqvexOfficial", url: "https://t.me/UqvexOfficial" },
+    { name: "Uqvex Community Chat", username: "@UqvexChat",    url: "https://t.me/UqvexChat" }
   ],
 
   // --- TON ---
