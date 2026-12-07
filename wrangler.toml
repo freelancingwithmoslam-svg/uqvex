@@ -7,5 +7,5 @@ compatibility_date = "2024-11-01"
 [vars]
 FIREBASE_PROJECT_ID = "uqvex-bdbb4"
 FIREBASE_CLIENT_EMAIL = "REPLACE_WITH_SERVICE_ACCOUNT@REPLACE_WITH_PROJECT_ID.iam.gserviceaccount.com"
-APP_URL = "https://uqvex-bdbb4.web.app"
+APP_URL = "https://uqvex.pages.dev"
 ALLOW_DEMO_AUTH = "false"
