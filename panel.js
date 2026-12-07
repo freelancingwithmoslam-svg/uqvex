@@ -35,6 +35,20 @@
     const r = await fetch(CFG.apiBase + path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", ...(session && session !== "demo" ? { Authorization: "Bearer " + session } : {}) }, body: body ? JSON.stringify(body) : undefined });
     if (!r.ok) throw new Error(r.status); return r.json();
   }
+  const fmtT = ts => ts ? new Date(ts).toLocaleString() : "";
+  // Pull the live Firestore data (users, devices, deposits, withdrawals,
+  // audit logs) into DB. Until this existed the panel only ever showed
+  // its local demo store, so real users and devices never appeared.
+  async function loadLive() {
+    const jobs = [
+      api("/api/admin/users").then(r => { DB.users = r.users || []; }).catch(() => {}),
+      api("/api/admin/devices").then(r => { DB.devices = (r.devices || []).map(d => ({ id: d._id, tgId: d.tgId, lastSeen: d.lastSeen })); }).catch(() => {}),
+      api("/api/admin/deposits").then(r => { DB.deposits = (r.deposits || []).map(d => ({ ...d, time: fmtT(d.at) })); }).catch(() => {}),
+      api("/api/admin/withdrawals").then(r => { DB.withdrawals = (r.withdrawals || []).map(d => ({ ...d, time: fmtT(d.at) })); }).catch(() => {}),
+      api("/api/admin/logs").then(r => { DB.logs = (r.logs || []).map(l => ({ ...l, time: fmtT(l.at) })); }).catch(() => {})
+    ];
+    await Promise.all(jobs);
+  }
 
   // ---- sidebar: EXACT menu from the reference screenshots ----
   const MENU = [
@@ -77,9 +91,7 @@
   async function render() {
     document.querySelectorAll("#side button").forEach(b => b.classList.toggle("on", b.dataset.p === page));
     const v = $("#view"), U = DB.users;
-    if (!demo() && (page === "dashboard" || page === "users")) {
-      try { const o = await api("/api/admin/overview", {}); if (page === "dashboard") { $("#title").textContent = "Dashboard"; v.innerHTML = stats([["TOTAL USERS", o.totalUsers, "all time"], ["BANNED USERS", o.banned], ["TOTAL ORE IN CIRCULATION", Math.floor(o.totalOre)], ["TOTAL GEM IN CIRCULATION", o.totalGem]]); return; } } catch {}
-    }
+    if (!demo()) { try { await loadLive(); } catch {} }
     switch (page) {
       case "dashboard": {
         $("#title").textContent = "Dashboard";
@@ -92,18 +104,23 @@
       }
       case "analytics": $("#title").textContent = "Analytics"; v.innerHTML = `<div class="card">Growth, retention and economy charts (live data from Firestore <b>players/</b> &amp; <b>transactions/</b>).</div>`; break;
       case "live": $("#title").textContent = "Live Activity"; v.innerHTML = tbl([{ h: "TIME", f: r => r.time }, { h: "TYPE", f: r => `<span class="tag">${r.type}</span>` }, { h: "DETAILS", f: r => JSON.stringify(r.details || {}) }], DB.logs); break;
-      case "online": $("#title").textContent = "Online Users"; v.innerHTML = `<div class="card">● 0 users online right now</div>` + tbl([{ h: "USER", f: r => r.name }, { h: "TG ID", f: r => r.tgId }, { h: "LAST SEEN", f: r => r.lastSeen || "" }, { h: "DEVICE", f: r => r.deviceId || "" }], []); break;
+      case "online": { $("#title").textContent = "Online Users"; const rows = [...U].sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0)); const on = U.filter(x => Date.now() - (x.lastSeen || 0) < 5 * 60000).length; v.innerHTML = `<div class="card">● ${on} users active in the last 5 minutes · ${U.length} total, sorted by last seen</div>` + tbl([{ h: "USER", f: r => r.name }, { h: "TG ID", f: r => r.tgId }, { h: "LAST SEEN", f: r => fmtT(r.lastSeen) }, { h: "DEVICE", f: r => r.deviceId || "" }], rows, r => `<button class="btn2 btnS" onclick="viewUser('${r.tgId}')">👁 View</button>`); break; }
       case "users": case "banned": {
         $("#title").textContent = page === "users" ? "All Users" : "Banned Users";
         const rows = page === "users" ? U : U.filter(x => x.banned);
-        v.innerHTML = tbl([{ h: "USER", f: r => `<b>${r.name}</b><br><span class="mut">@${r.username || "unknown"}</span>` }, { h: "TG ID", f: r => r.tgId }, { h: "ORE", f: r => Math.floor(r.ore || 0).toLocaleString() }, { h: "GEM", f: r => r.gem || 0 }, { h: "LEVEL", f: r => r.level || 1 }, { h: "STATUS", f: r => r.banned ? '<span style="color:var(--red)">BANNED</span>' : '<span class="on">ACTIVE</span>' }], rows,
-          r => `<button class="btn2 btnS" onclick="grant('${r.tgId}')">Quick Grant</button> <button class="btn2 btnS" onclick="userOp('${r.tgId}','${r.banned ? "unban" : "ban"}')">${r.banned ? "Unban" : "Ban"}</button> <button class="btnR btnS" onclick="userOp('${r.tgId}','reset')">Reset</button>`);
+        v.innerHTML = tbl([{ h: "USER", f: r => `<b>${r.name}</b><br><span class="mut">@${r.username || "unknown"}</span>` }, { h: "TG ID", f: r => r.tgId }, { h: "ORE", f: r => Math.floor(r.ore || 0).toLocaleString() }, { h: "GEM", f: r => r.gem || 0 }, { h: "TON", f: r => r.ton || 0 }, { h: "LEVEL", f: r => r.level || 1 }, { h: "STATUS", f: r => r.banned ? '<span style="color:var(--red)">BANNED</span>' : '<span class="on">ACTIVE</span>' }], rows,
+          r => `<button class="btn2 btnS" onclick="viewUser('${r.tgId}')">👁 View</button> <button class="btn2 btnS" onclick="grant('${r.tgId}')">Quick Grant</button> <button class="btn2 btnS" onclick="userOp('${r.tgId}','${r.banned ? "unban" : "ban"}')">${r.banned ? "Unban" : "Ban"}</button> <button class="btnR btnS" onclick="userOp('${r.tgId}','reset')">Reset</button>`);
         break;
       }
-      case "devices": $("#title").textContent = "Devices"; v.innerHTML = `<p class="mut" style="margin-bottom:10px">${DB.devices.length} registered devices · 0 multi-account attempts</p>` + tbl([{ h: "DEVICE ID", f: r => r.id }, { h: "OWNER", f: r => r.owner || "" }, { h: "TG ID", f: r => r.tgId }, { h: "FIRST SEEN", f: r => r.first || "" }, { h: "LAST SEEN", f: r => r.last || "" }, { h: "MULTI-ACCOUNT", f: () => '<span class="on">NO</span>' }], DB.devices); break;
-      case "referrals": $("#title").textContent = "Referrals"; v.innerHTML = `<div class="card">Level-1 pays ${CAT.economy.referralL1Percent}%, Level-2 pays ${CAT.economy.referralL2Percent}% of deposits (Firestore <b>players/</b> refBy field).</div>`; break;
+      case "devices": { $("#title").textContent = "Devices";
+        const byUser = {}; DB.devices.forEach(d => { (byUser[d.tgId] = byUser[d.tgId] || []).push(d); });
+        const multi = Object.values(byUser).filter(a => a.length > 1).length;
+        v.innerHTML = `<p class="mut" style="margin-bottom:10px">${DB.devices.length} registered devices · ${multi} users on multiple devices</p>` + tbl([{ h: "DEVICE ID", f: r => r.id }, { h: "OWNER", f: r => (DB.users.find(x => String(x.tgId) === String(r.tgId)) || {}).name || "" }, { h: "TG ID", f: r => r.tgId }, { h: "LAST SEEN", f: r => fmtT(r.lastSeen) }, { h: "MULTI-ACCOUNT", f: r => (byUser[r.tgId] || []).length > 1 ? '<span style="color:var(--red)">YES</span>' : '<span class="on">NO</span>' }], DB.devices); break; }
+      case "referrals": { $("#title").textContent = "Referrals";
+        const rows = U.map(u => ({ ...u, l1: U.filter(x => x.refBy === u.tgId).length })).filter(u => u.l1 > 0 || u.refBy).sort((a, b) => b.l1 - a.l1);
+        v.innerHTML = `<div class="card">Level-1 pays ${CAT.economy.referralL1Percent}%, Level-2 pays ${CAT.economy.referralL2Percent}% of deposits — credited automatically when a deposit is confirmed (PAID) on the Deposits page.</div>` + tbl([{ h: "USER", f: r => `<b>${r.name}</b><br><span class="mut">@${r.username || "unknown"}</span>` }, { h: "REF CODE", f: r => r.refCode || "" }, { h: "REFERRED BY", f: r => r.refBy ? ((U.find(x => x.tgId === r.refBy) || {}).name || r.refBy) : "—" }, { h: "FRIENDS (L1)", f: r => r.l1 }, { h: "EARNED L1 (TON)", f: r => r.earnedRefTon || 0 }, { h: "EARNED L2 (TON)", f: r => r.earnedRefTonL2 || 0 }], rows, r => `<button class="btn2 btnS" onclick="viewUser('${r.tgId}')">👁 View</button>`); break; }
       case "partners": $("#title").textContent = "Partners"; v.innerHTML = `<div class="card"><label>PARTNER LINKS</label><p class="mut">Generate a tracked link for a partner. Anyone who opens it lands in the mini app and is bound to that partner forever — their joins and total spend show below live.</p><div class="row" style="margin-top:10px"><input id="pname" placeholder="Partner name, e.g. Forgeminer"><button class="btn" onclick="addPartner()">Generate Link</button></div></div>` + tbl([{ h: "PARTNER", f: r => r.name }, { h: "CODE", f: r => r.code }, { h: "JOINED", f: r => r.joined || 0 }, { h: "SPENT (TON)", f: r => r.spent || 0 }, { h: "PURCHASES", f: r => r.purchases || 0 }, { h: "CREATED", f: r => r.created }], DB.partners, (r, i) => `<button class="btnR btnS" onclick="cpDel('partners',${i})">Del</button>`); break;
-      case "leaderboard": $("#title").textContent = "Leaderboard"; v.innerHTML = tbl([{ h: "#", f: (r, ) => "" }, { h: "USER", f: r => r.name }, { h: "LEVEL", f: r => r.level || 1 }, { h: "TOTAL MINED", f: r => Math.floor(r.totalMined || 0).toLocaleString() }], [...U].sort((a, b) => (b.totalMined || 0) - (a.totalMined || 0))); break;
+      case "leaderboard": { $("#title").textContent = "Leaderboard"; const rows = [...U].sort((a, b) => (b.totalMined || 0) - (a.totalMined || 0)).map((u, i) => ({ ...u, rank: i + 1 })); v.innerHTML = tbl([{ h: "#", f: r => r.rank }, { h: "USER", f: r => `<b>${r.name}</b><br><span class="mut">@${r.username || "unknown"}</span>` }, { h: "LEVEL", f: r => r.level || 1 }, { h: "TOTAL MINED", f: r => Math.floor(r.totalMined || 0).toLocaleString() }, { h: "ORE", f: r => Math.floor(r.ore || 0).toLocaleString() }], rows, r => `<button class="btn2 btnS" onclick="viewUser('${r.tgId}')">👁 View</button>`); break; }
       case "tasks": crudPage("Tasks", "tasks", [{ h: "TITLE", f: r => r.title }, { h: "TYPE", f: r => r.type || "" }, { h: "REWARD", f: r => `${r.rewardOre || 0} ORE · ${r.rewardGem || 0} GEM · ${r.rewardXp || 0} XP` }, { h: "LIMIT/USER", f: r => r.limitPerUser ?? 1 }, { h: "ENABLED", f: r => r.enabled === false ? '<span class="off">OFF</span>' : '<span class="on">ON</span>' }], "Add Task"); break;
       case "channels": $("#title").textContent = "Mandatory Channels"; v.innerHTML = `<div class="card"><h3>⚙️ Settings</h3><div style="display:flex;justify-content:space-between;padding:10px 0"><span>Mandatory tasks enabled</span><span class="tgl y" onclick="this.classList.toggle('y')"></span></div><label>BOT API KEY</label><input disabled value="Secured in Cloudflare Worker env (BOT_TOKEN secret). Not editable here."><label>CHECK INTERVAL (SEC)</label><input type="number" value="30"><button class="btn" style="margin-top:12px">Save Settings</button></div><button class="btn" onclick="cpAdd('channels')">+ Add Channel</button>` + tbl([{ h: "NAME", f: r => r.name }, { h: "USERNAME", f: r => r.username }, { h: "URL", f: r => r.url }], DB.channels, (r, i) => `<button class="btnR btnS" onclick="cpDel('channels',${i})">🗑</button>`); break;
       case "maps": crudPage("Maps", "maps", [{ h: "NAME", f: r => r.name }, { h: "SUB", f: r => r.sub || "" }, { h: "MULT", f: r => r.mult }, { h: "HPMULT", f: r => r.hpMult }, { h: "REQLEVEL", f: r => r.reqLevel }, { h: "COSTORE", f: r => (r.costOre || 0).toLocaleString() }, { h: "ENABLED", f: () => '<span class="on">ON</span>' }], "Add Map"); break;
@@ -118,7 +135,7 @@
       case "manual": $("#title").textContent = "Manual Miner Upgrade"; v.innerHTML = `<div class="card"><h3>ℹ️ How this works</h3><p class="mut" style="margin-top:6px">A user sent you a manual TON payment with a memo/comment. Pick the user, choose the miner they paid for, enter the TON they sent and the memo they used, then Apply. The miner is added/upgraded on their account instantly (live push), the TON becomes their ROI principal, and the payment is logged with the memo for your records. Earnings stay capped at 5% / 30d no matter what.</p></div>
         <div class="card"><h3>👤 Find user</h3><label>SEARCH BY TG ID, NAME OR @USERNAME</label><input placeholder="e.g. 123456789 or UqvexMiner or @miner"></div>
         <div class="card"><h3>⛏️ Upgrade details</h3><label>MINER</label><select>${CAT.miners.map(m => `<option>${m.name} - ${m.priceTon} TON (${m.rarity})</option>`).join("")}</select><div class="row">${fld("LEVELS TO ADD", 1, "muLv", "number")}${fld("TON PAID (INVESTMENT)", 1, "muTon", "number")}</div><label>MEMO / COMMENT (FROM THEIR PAYMENT)</label><input placeholder="e.g. mn_c_3_123456789 or upgrade_X"><label>TRANSACTION HASH / PROOF (OPTIONAL)</label><input placeholder="TON tx hash or proof link"><button class="btn" style="width:100%;margin-top:12px" onclick="alert('Applied (demo)')">⚡ Apply Upgrade &amp; Push Live</button><p class="mut" style="margin-top:6px">Pushes instantly to the user via Firestore. The TON entered becomes that miner's ROI principal - returns capped at 5% / 30d.</p></div>`; break;
-      case "deposits": $("#title").textContent = "Deposits"; v.innerHTML = stats([["TOTAL", DB.deposits.length], ["PENDING", DB.deposits.filter(d => d.status === "PENDING").length], ["CONFIRMED", DB.deposits.filter(d => d.status === "PAID").length], ["TOTAL TON", "0"]]) + tbl([{ h: "TIME", f: r => r.time || "" }, { h: "USER", f: r => r.name || "" }, { h: "TG ID", f: r => r.tgId }, { h: "ITEM", f: r => r.item || "" }, { h: "METHOD", f: r => `<span class="tag">${r.method || ""}</span>` }, { h: "AMOUNT", f: r => (r.amount || 0) + " TON" }, { h: "TX HASH", f: r => r.txHash || "-" }, { h: "STATUS", f: r => `<span class="on">${r.status || ""}</span>` }], DB.deposits); break;
+      case "deposits": $("#title").textContent = "Deposits"; v.innerHTML = stats([["TOTAL", DB.deposits.length], ["PENDING", DB.deposits.filter(d => d.status === "PENDING").length], ["CONFIRMED", DB.deposits.filter(d => d.status === "PAID").length], ["TOTAL TON", DB.deposits.filter(d => d.status === "PAID").reduce((s, d) => s + (d.amount || 0), 0)]]) + tbl([{ h: "TIME", f: r => r.time || "" }, { h: "USER", f: r => (DB.users.find(x => String(x.tgId) === String(r.tgId)) || {}).name || "" }, { h: "TG ID", f: r => r.tgId }, { h: "ITEM", f: r => r.item || "" }, { h: "AMOUNT", f: r => (r.amount || 0) + " TON" }, { h: "TX HASH", f: r => r.txHash || "-" }, { h: "STATUS", f: r => `<span class="on">${r.status || ""}</span>` }], DB.deposits, (r, i) => r.status === "PENDING" ? `<button class="btn2 btnS" onclick="depSet(${i},'PAID')">Confirm &amp; Credit</button> <button class="btnR btnS" onclick="depSet(${i},'REJECTED')">Reject</button>` : ""); break;
       case "withdrawals": $("#title").textContent = "Withdrawals"; v.innerHTML = tbl([{ h: "TIME", f: r => r.time || "" }, { h: "USER", f: r => r.name || "" }, { h: "AMOUNT", f: r => (r.amount || 0) + " TON" }, { h: "WALLET", f: r => r.wallet || "" }, { h: "STATUS", f: r => r.status }], DB.withdrawals, (r, i) => r.status === "PENDING" ? `<button class="btn2 btnS" onclick="wdSet(${i},'PAID')">Approve &amp; Pay</button> <button class="btnR btnS" onclick="wdSet(${i},'REJECTED')">Reject</button>` : ""); break;
       case "codes": $("#title").textContent = "Redeem Codes"; v.innerHTML = `<div class="row"><div class="card"><h3>⚙️ Auto Code Drop (announcements channel)</h3><p class="mut" style="margin:6px 0">The worker auto-generates a fresh code and posts it to the channel every N hours - even when this panel is closed. Users redeem in the mini app: Wallet → Redeem Code.</p>
         ${[["Auto send enabled", 0],].map(([l]) => tglRow(l, false)).join("")}
@@ -158,6 +175,48 @@
   window.grant = async tgId => { const ore = +prompt("Grant ORE:", "10000") || 0, gem = +prompt("Grant GEM:", "0") || 0; if (!demo()) { try { await api("/api/admin/user", { tgId, op: "grant", ore, gem }); } catch { alert("API error"); return; } } else { const u = DB.users.find(x => x.tgId === tgId); if (u) { u.ore += ore; u.gem += gem; } } log("GRANT", { tgId, ore, gem }); render(); };
   window.userOp = async (tgId, op) => { if (!demo()) { try { await api("/api/admin/user", { tgId, op }); } catch { alert("API error"); return; } } else { const u = DB.users.find(x => x.tgId === tgId); if (u) { if (op === "ban") u.banned = true; if (op === "unban") u.banned = false; if (op === "reset") Object.assign(u, { ore: 0, gem: 0, ton: 0, xp: 0, level: 1 }); } } log(op.toUpperCase(), { tgId }); render(); };
   window.wdSet = (i, s) => { DB.withdrawals[i].status = s; log("WITHDRAW_" + s, DB.withdrawals[i]); render(); };
+  window.depSet = async (i, s) => { const d = DB.deposits[i]; if (!d) return; if (!demo()) { try { await api("/api/admin/deposit-set", { id: d._id, status: s }); } catch { alert("API error"); return; } } d.status = s; log("DEPOSIT_" + s, { tgId: d.tgId, amount: d.amount }); render(); };
+  // ---- full per-user detail popup (balances, mining, tasks, redeem
+  // codes, referrals, device) — the panel had no such view before ----
+  window.viewUser = tgId => {
+    const u = DB.users.find(x => String(x.tgId) === String(tgId)); if (!u) return;
+    const minerName = id => (CAT.miners.find(m => m.id === id) || {}).name || id;
+    const mapName = id => (CAT.maps.find(m => m.id === id) || {}).name || id;
+    const taskName = id => (CAT.tasks.find(t => t.id === id) || {}).title || id;
+    const byId = id => DB.users.find(x => String(x.tgId) === String(id));
+    const l1 = DB.users.filter(x => x.refBy === u.tgId);
+    const l2 = DB.users.filter(x => l1.some(f => f.tgId === x.refBy));
+    const owned = Object.entries(u.ownedMiners || {}).filter(([, n]) => n > 0);
+    const gear = Object.entries(u.ownedGear || {}).filter(([, n]) => n > 0);
+    const tasksDone = Object.keys(u.claimedTasks || {});
+    const row = (k, val) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)"><span class="mut">${k}</span><b style="text-align:right">${val}</b></div>`;
+    let m = $("#umodal");
+    if (!m) { m = document.createElement("div"); m.id = "umodal"; document.body.appendChild(m); }
+    m.setAttribute("style", "position:fixed;inset:0;background:rgba(2,6,16,.78);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;z-index:200;padding:22px 12px");
+    m.innerHTML = `<div class="card" style="max-width:640px;width:100%;margin:0">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <h3>👤 ${u.name} <span class="mut" style="font-size:12px">@${u.username || "unknown"}</span></h3>
+        <button class="btnR btnS" onclick="closeUser()">✕ Close</button>
+      </div>
+      <p class="mut" style="margin:4px 0 10px">TG ID ${u.tgId} · ${u.banned ? "BANNED" : "ACTIVE"} · Joined ${fmtT(u.joinedAt)} · Last seen ${fmtT(u.lastSeen)}</p>
+      <h4 style="margin:12px 0 4px">💰 Balances</h4>
+      ${row("ORE", Math.floor(u.ore || 0).toLocaleString())}${row("GEM", u.gem || 0)}${row("TON", u.ton || 0)}${row("XP / Level", (u.xp || 0) + " / LV " + (u.level || 1))}${row("Total mined (ORE)", Math.floor(u.totalMined || 0).toLocaleString())}${row("Depth", (u.depth || 0) + " m")}
+      <h4 style="margin:14px 0 4px">⛏️ Mining</h4>
+      ${row("Current map", mapName(u.mapId))}${row("Miners owned", owned.length ? owned.map(([id, n]) => minerName(id) + " ×" + n).join(", ") : "None")}${row("Assigned sites", Object.keys(u.assigned || {}).length)}${row("Gear owned", gear.length ? gear.map(([id, n]) => id + " ×" + n).join(", ") : "None")}${row("Active boost", u.boostUntil && u.boostUntil > Date.now() ? "×" + (u.boostMult || 1) + " until " + fmtT(u.boostUntil) : "None")}${row("Daily Chest", "Day " + (u.chestDay || 0))}
+      <h4 style="margin:14px 0 4px">✅ Tasks, Codes & Airdrop</h4>
+      ${row("Tasks completed", tasksDone.length + (tasksDone.length ? " — " + tasksDone.map(taskName).join(", ") : ""))}${row("Redeem codes used", (u.redeemed || []).length ? (u.redeemed || []).join(", ") : "None")}${row("GEM airdrop claimed", u.airdropClaimed ? "Yes" : "No")}
+      <h4 style="margin:14px 0 4px">🔗 Referrals</h4>
+      ${row("Own ref code", u.refCode || "")}${row("Referred by", u.refBy ? ((byId(u.refBy) || {}).name || u.refBy) : "— (direct)")}${row("Friends (L1)", l1.length + (l1.length ? " — " + l1.map(f => f.name).join(", ") : ""))}${row("Friends (L2)", l2.length)}${row("Earned L1 (TON)", u.earnedRefTon || 0)}${row("Earned L2 (TON)", u.earnedRefTonL2 || 0)}
+      <h4 style="margin:14px 0 4px">📱 Device</h4>
+      ${row("Device ID", u.deviceId || "—")}${row("Devices registered", DB.devices.filter(d => String(d.tgId) === String(u.tgId)).length || 1)}
+      <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+        <button class="btn2 btnS" onclick="grant('${u.tgId}')">Quick Grant</button>
+        <button class="btn2 btnS" onclick="userOp('${u.tgId}','${u.banned ? "unban" : "ban"}')">${u.banned ? "Unban" : "Ban"}</button>
+        <button class="btnR btnS" onclick="userOp('${u.tgId}','reset')">Reset</button>
+      </div>
+    </div>`;
+  };
+  window.closeUser = () => { const m = $("#umodal"); if (m) m.style.display = "none"; };
   window.newCode = () => { const code = "UQV-" + Math.random().toString(36).slice(2, 8).toUpperCase(); DB.codes.unshift({ code, rewardOre: 50000, rewardGem: 2, uses: 0, maxUses: 500, expires: "7 days", status: "ON" }); log("CODE", { code }); render(); };
   window.addPartner = () => { const name = $("#pname").value.trim(); if (!name) return; DB.partners.push({ name, code: "P" + Math.random().toString(36).slice(2, 8).toUpperCase(), joined: 0, spent: 0, purchases: 0, created: "just now" }); persist(); render(); };
   window.sendBroadcast = async () => { const title = $("#bTitle").value, message = $("#bMsg").value; if (!demo()) { try { await api("/api/admin/broadcast", { title, message }); } catch { alert("API error"); return; } } DB.broadcasts.unshift({ time: new Date().toLocaleString(), title }); log("BROADCAST", { title }); render(); };
