@@ -95,6 +95,7 @@ let S = DEF();
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
     return r.json();
   }
+  let authDone = false;
   async function tryApiInit() {
     if (!CFG.apiBase || CFG.apiBase.includes("REPLACE")) return;
     try {
@@ -114,13 +115,16 @@ let S = DEF();
       `<a href="${c.url}" target="_blank" style="text-decoration:none"><button class="btn-cyan" style="width:100%;margin-bottom:10px">Join Channel — ${c.name}</button></a>`).join("");
   }
   $("#gateCheck").addEventListener("click", async () => {
-    // In API mode the Worker verifies channel membership via the Bot API.
-        // Fail-closed: any error or non-member result keeps the gate shut.
-    if (apiMode) {
-      let r;
-      try { r = await api("/api/check-membership", {}); } catch (e) { toast("Could not verify membership — check your connection and try again"); return; }
-      if (!r || !r.ok) { toast("Please join both channels first"); return; }
-    }
+    // Fail-closed, no exceptions: the gate opens ONLY after the Worker
+  // verifies membership. Three ways it used to slip through are now
+  // blocked: tapping before the server connection finished (race),
+  // opening the game outside Telegram (no verified identity), and
+  // any membership-check error.
+        if (!authDone) { toast("Connecting to the server… wait a moment, then tap again"); return; }
+  if (!apiMode) { toast("Please open the game from the @UqvexBot bot inside Telegram"); return; }
+  let r;
+  try { r = await api("/api/check-membership", {}); } catch (e) { toast("Could not verify membership — check your connection and try again"); return; }
+  if (!r || !r.ok) { toast("Please join both channels first"); return; }
     $("#gate").classList.add("hidden"); $("#app").classList.remove("hidden"); render();
     toast("Welcome! You can start mining now.");
   });
@@ -435,6 +439,6 @@ let S = DEF();
 
   // ---------- boot ----------
   renderGate();
-  tryApiInit().finally(() => { tick(); });
+  tryApiInit().finally(() => { authDone = true; tick(); });
   if (window.Telegram?.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
 })();
