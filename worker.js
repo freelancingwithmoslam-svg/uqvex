@@ -77,6 +77,12 @@ async function listCol(env, col) {
   const j = await fs(env, `/${col}?pageSize=300`);
   return (j?.documents || []).map(d => ({ _id: d.name.split("/").pop(), ...fromDoc(d) }));
 }
+async function queryByField(env, col, field, value) {
+  try {
+    const j = await fs(env, ":runQuery", "POST", { structuredQuery: { from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: field }, op: "EQUAL", value: { stringValue: String(value) } } }, limit: 300 } });
+    return (Array.isArray(j) ? j : []).filter(x => x.document).map(x => ({ _id: x.document.name.split("/").pop(), ...fromDoc(x.document) }));
+  } catch { return []; }
+}
 
 // ---------- config (Firestore collections, cached 60s) ----------
 // Membership in every configured channel: true = member of all,
@@ -150,7 +156,7 @@ const newPlayer = (u, deviceId, ref) => ({
   ore: 0, gem: 0, ton: 0, xp: 0, level: 1, depth: 0, totalMined: 0,
   mapId: "verdant_hollow", ownedMiners: {}, assigned: {}, ownedGear: {},
   boostUntil: 0, boostMult: 1, chestDay: 0, chestAt: 0, airdropClaimed: false,
-  claimedTasks: {}, refBy: ref || "", refCode: "uqv_" + String(u.id), banned: false,
+  claimedTasks: {}, refBy: ref || "", refCode: "uqv_" + String(u.id), earnedRefTon: 0, earnedRefTonL2: 0, banned: false,
   joinedAt: Date.now(), lastTick: Date.now(), lastSeen: Date.now()
 });
 
@@ -201,7 +207,16 @@ export default {
         const dev = await getDoc(env, "devices", deviceId);
         if (dev && dev.tgId !== String(user.id) && (cfg.app?.antiMultiAccount !== false)) return err("device_already_registered", 403);
         let p = await getDoc(env, "players", String(user.id));
-        if (!p) { p = newPlayer(user, deviceId, ref); await audit(env, "SIGNUP", { tgId: p.tgId }); }
+        if (!p) {
+          // Referral attribution: the share link carries ref_<refCode> as
+          // the Telegram start_param, and refCode is "uqv_" + tgId, so the
+          // referrer is the player whose tgId follows the prefix — credit
+          // them only if that player actually exists (and is not self).
+          let refBy = "";
+          const m = /^uqv_(\d+)$/.exec(ref || "");
+          if (m && m[1] !== String(user.id) && await getDoc(env, "players", m[1])) refBy = m[1];
+          p = newPlayer(user, deviceId, refBy); await audit(env, "SIGNUP", { tgId: p.tgId, refBy });
+        }
                 if (p.banned) return err("banned", 403);
         // Live re-check on every entry: joining keeps the gate open,
         // leaving a channel closes it again on the next visit.
@@ -210,6 +225,14 @@ export default {
         else if (mNow === false) p.gatePassed = false;
         p.deviceId = deviceId;
         await settle(env, cfg, p);
+        try {
+          const l1 = await queryByField(env, "players", "refBy", p.tgId);
+          p.refFriends = l1.length;
+          let l2 = 0; for (const f of l1.slice(0, 50)) l2 += (await queryByField(env, "players", "refBy", f.tgId)).length;
+          p.refFriendsL2 = l2;
+          if (p.earnedRefTon == null) p.earnedRefTon = 0;
+          if (p.earnedRefTonL2 == null) p.earnedRefTonL2 = 0;
+        } catch { }
         await setDoc(env, "players", p.tgId, p);
         await setDoc(env, "devices", deviceId, { tgId: p.tgId, lastSeen: Date.now() });
         return json({ session: await signSession(env, { tgId: p.tgId }), user, state: p });
@@ -225,6 +248,16 @@ export default {
       let p = await getDoc(env, "players", sess.tgId);
       if (!p || p.banned) return err("player_not_found", 404);
       await settle(env, cfg, p);
+      // Live referral stats for the CREW screen (counts only; earnings
+      // are credited to earnedRefTon / earnedRefTonL2 on deposit confirm).
+      try {
+        const l1 = await queryByField(env, "players", "refBy", p.tgId);
+        p.refFriends = l1.length;
+        let l2 = 0; for (const f of l1.slice(0, 50)) l2 += (await queryByField(env, "players", "refBy", f.tgId)).length;
+        p.refFriendsL2 = l2;
+        if (p.earnedRefTon == null) p.earnedRefTon = 0;
+        if (p.earnedRefTonL2 == null) p.earnedRefTonL2 = 0;
+      } catch { }
 
       if (path === "/api/state" && req.method === "POST") { await setDoc(env, "players", p.tgId, p); return json({ state: p }); }
 
@@ -367,12 +400,42 @@ async function admin(req, env, path) {
     await audit(env, "BROADCAST", { title: body.title }); return json({ ok: true, id: b?.name });
   }
   if (path === "/api/admin/logs") return json({ logs: await listCol(env, "auditLogs") });
+  if (path === "/api/admin/devices") return json({ devices: await listCol(env, "devices") });
+  if (path === "/api/admin/deposits") return json({ deposits: await listCol(env, "deposits") });
   if (path === "/api/admin/withdrawals") return json({ withdrawals: await listCol(env, "withdrawals") });
   if (path === "/api/admin/withdrawal-set") {
     const w = await getDoc(env, "withdrawals", body.id); if (!w) return err("not_found", 404);
     w.status = body.status; await setDoc(env, "withdrawals", body.id, w);
     if (body.status === "REJECTED") { const p = await getDoc(env, "players", w.tgId); if (p) { p.ton += w.amount; await setDoc(env, "players", p.tgId, p); } }
     await audit(env, "WITHDRAW_" + body.status, body); return json({ ok: true });
+  }
+  if (path === "/api/admin/deposit-set") {
+    const d = await getDoc(env, "deposits", body.id); if (!d) return err("not_found", 404);
+    const was = d.status;
+    d.status = body.status; await setDoc(env, "deposits", body.id, d);
+    if (body.status === "PAID" && was !== "PAID") {
+      // Credit the depositor, then pay referral commissions:
+      // level 1 gets referralL1Percent %, level 2 gets referralL2Percent %.
+      const cfg = await getConfig(env), eco = cfg.economy || {};
+      const p = await getDoc(env, "players", d.tgId);
+      if (p) {
+        p.ton = (p.ton || 0) + (d.amount || 0); await setDoc(env, "players", p.tgId, p);
+        const r1 = p.refBy ? await getDoc(env, "players", p.refBy) : null;
+        if (r1) {
+          const pay1 = (d.amount || 0) * (eco.referralL1Percent || 10) / 100;
+          r1.ton = (r1.ton || 0) + pay1; r1.earnedRefTon = (r1.earnedRefTon || 0) + pay1;
+          await setDoc(env, "players", r1.tgId, r1);
+          const r2 = r1.refBy ? await getDoc(env, "players", r1.refBy) : null;
+          if (r2) {
+            const pay2 = (d.amount || 0) * (eco.referralL2Percent || 5) / 100;
+            r2.ton = (r2.ton || 0) + pay2; r2.earnedRefTonL2 = (r2.earnedRefTonL2 || 0) + pay2;
+            await setDoc(env, "players", r2.tgId, r2);
+          }
+        }
+      }
+      await audit(env, "DEPOSIT_PAID", { ...body, tgId: d.tgId, amount: d.amount });
+    }
+    await audit(env, "DEPOSIT_" + body.status, body); return json({ ok: true });
   }
   return err("not_found", 404);
 }
