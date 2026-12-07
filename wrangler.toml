@@ -6,6 +6,6 @@ compatibility_date = "2024-11-01"
 #   BOT_TOKEN, SESSION_SECRET, ADMIN_PASSWORD, FIREBASE_PRIVATE_KEY
 [vars]
 FIREBASE_PROJECT_ID = "uqvex-bdbb4"
-FIREBASE_CLIENT_EMAIL = "REPLACE_WITH_SERVICE_ACCOUNT@REPLACE_WITH_PROJECT_ID.iam.gserviceaccount.com"
+FIREBASE_CLIENT_EMAIL = "firebase-adminsdk-fbsvc@uqvex-bdbb4.iam.gserviceaccount.com"
 APP_URL = "https://uqvex.pages.dev"
 ALLOW_DEMO_AUTH = "false"
