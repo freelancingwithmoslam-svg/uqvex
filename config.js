@@ -34,7 +34,7 @@ window.UQVEX_CONFIG = {
 
   // --- TON ---
   // Public deposit address of YOUR project wallet (this is an address, not a secret).
-  tonDepositAddress: "REPLACE_WITH_YOUR_TON_DEPOSIT_ADDRESS",
+  tonDepositAddress: "UQCMumvNhW5aJ755wFMBr8e30d7ZJs-dz_DK2e2uOH2yeWoq",
   swapOrePerTon: 20000,        // 1 TON = 20,000 ORE (fixed)
   withdrawFeePercent: 2        // charged only on cash-out
 };
