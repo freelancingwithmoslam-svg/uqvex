@@ -608,14 +608,14 @@
   },
   "channels/ch_1": {
     "name": "Uqvex Official",
-    "username": "@REPLACE_WITH_CHANNEL",
-    "url": "https://t.me/REPLACE_WITH_CHANNEL",
+    "username": "@UqvexOfficial",
+    "url": "https://t.me/UqvexOfficial",
     "mandatory": true
   },
   "channels/ch_2": {
     "name": "Uqvex Community Chat",
-    "username": "@REPLACE_WITH_CHAT",
-    "url": "https://t.me/REPLACE_WITH_CHAT",
+    "username": "@UqvexChat",
+    "url": "https://t.me/UqvexChat",
     "mandatory": true
   },
   "settings/economy": {
