@@ -106,13 +106,13 @@ async function checkMembership(env, cfg, tgId) {
 let _cfg = null, _cfgAt = 0;
 async function getConfig(env) {
   if (_cfg && Date.now() - _cfgAt < 60000) return _cfg;
-  const [maps, miners, gear, gemPacks, boosts, tasks, channels, eco, app] = await Promise.all([
+  const [maps, miners, gear, gemPacks, boosts, tasks, channels, eco, app, pay] = await Promise.all([
     listCol(env, "maps"), listCol(env, "miners"), listCol(env, "gear"), listCol(env, "gemPacks"),
     listCol(env, "boosts"), listCol(env, "tasks"), listCol(env, "channels"),
-    getDoc(env, "settings", "economy"), getDoc(env, "settings", "app")
+    getDoc(env, "settings", "economy"), getDoc(env, "settings", "app"), getDoc(env, "settings", "payment")
   ]);
   const strip = a => a.map(({ _id, ...rest }) => ({ id: _id, ...rest }));
-  _cfg = { maps: strip(maps), miners: strip(miners), gear: strip(gear), gemPacks: strip(gemPacks), boosts: strip(boosts), tasks: strip(tasks), channels, economy: eco || {}, app: app || {} };
+  _cfg = { maps: strip(maps), miners: strip(miners), gear: strip(gear), gemPacks: strip(gemPacks), boosts: strip(boosts), tasks: strip(tasks), channels, economy: eco || {}, app: app || {}, payment: pay || {} };
   _cfgAt = Date.now(); return _cfg;
 }
 
@@ -182,7 +182,7 @@ export default {
       // Public game config — straight from Firestore collections.
       if (path === "/api/config" && req.method === "GET") {
         const c = await getConfig(env);
-        return json({ maps: c.maps, miners: c.miners, gear: c.gear, gemPacks: c.gemPacks, boosts: c.boosts, tasks: c.tasks, economy: c.economy });
+        return json({ maps: c.maps, miners: c.miners, gear: c.gear, gemPacks: c.gemPacks, boosts: c.boosts, tasks: c.tasks, economy: c.economy, payment: c.payment });
       }
 
       // Bot webhook: /start → Mini App button.
@@ -215,6 +215,7 @@ export default {
           let refBy = "";
           const m = /^uqv_(\d+)$/.exec(ref || "");
           if (m && m[1] !== String(user.id) && await getDoc(env, "players", m[1])) refBy = m[1];
+          if (!refBy && ref) { const ps = await queryByField(env, "partners", "code", ref); if (ps.length) refBy = "partner:" + ref; }
           p = newPlayer(user, deviceId, refBy); await audit(env, "SIGNUP", { tgId: p.tgId, refBy });
         }
                 if (p.banned) return err("banned", 403);
@@ -391,13 +392,35 @@ async function admin(req, env, path) {
     if (body.op === "ban") { p.banned = true; await audit(env, "BAN", body); }
     if (body.op === "unban") { p.banned = false; await audit(env, "UNBAN", body); }
     if (body.op === "reset") { Object.assign(p, { ore: 0, gem: 0, ton: 0, xp: 0, level: 1, ownedMiners: {}, assigned: {}, ownedGear: {} }); await audit(env, "RESET", body); }
+    if (body.op === "set") { for (const k of ["ore", "gem", "ton", "xp", "level"]) if (body[k] != null && !isNaN(+body[k])) p[k] = +body[k]; await audit(env, "SET", body); }
+    if (body.op === "miner") { const q = Math.max(1, body.qty || 1); p.ownedMiners = { ...(p.ownedMiners || {}), [body.minerId]: ((p.ownedMiners || {})[body.minerId] || 0) + q }; await audit(env, "MINER_GRANT", body); }
+    if (body.op === "gear") { const q = Math.max(1, body.qty || 1); p.ownedGear = { ...(p.ownedGear || {}), [body.gearId]: ((p.ownedGear || {})[body.gearId] || 0) + q }; await audit(env, "GEAR_GRANT", body); }
     await setDoc(env, "players", p.tgId, p); return json({ ok: true, player: p });
   }
   if (path === "/api/admin/config-get") return json({ docs: await listCol(env, body.collection) });
   if (path === "/api/admin/config-set") { await setDoc(env, body.collection, body.id, body.data); _cfg = null; await audit(env, "CONFIG", body); return json({ ok: true }); }
+  if (path === "/api/admin/config-del") { await fs(env, `/${body.collection}/${body.id}`, "DELETE"); _cfg = null; await audit(env, "CONFIG_DEL", body); return json({ ok: true }); }
   if (path === "/api/admin/broadcast") {
-    const b = await addDoc(env, "broadcasts", { title: body.title || "", message: body.message || "", at: Date.now() });
-    await audit(env, "BROADCAST", { title: body.title }); return json({ ok: true, id: b?.name });
+    // Actually DELIVER the message via the Bot API (previously this only
+    // recorded the broadcast and sent nothing). Targets: users = DM to
+    // every player, channel = official channel post, group = community
+    // group post, all = everywhere.
+    const text = `📣 ${body.title || "Announcement"}\n\n${body.message || ""}`;
+    const target = body.target || "users";
+    const send = chatId => fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: chatId, text }) }).then(r => r.ok).catch(() => false);
+    let sent = 0;
+    const cfgB = await getConfig(env);
+    const chans = cfgB.channels || [];
+    const official = (chans.find(c => /official/i.test(c.name || "")) || chans[0] || {}).username;
+    const community = (chans.find(c => /community|chat/i.test(c.name || "")) || chans[1] || {}).username;
+    if ((target === "channel" || target === "all") && official) sent += (await send(official)) ? 1 : 0;
+    if ((target === "group" || target === "all") && community) sent += (await send(community)) ? 1 : 0;
+    if (target === "users" || target === "all") {
+      const users = await listCol(env, "players");
+      for (let i = 0; i < users.length; i += 25) { const rs = await Promise.all(users.slice(i, i + 25).map(u => send(u.tgId))); sent += rs.filter(Boolean).length; }
+    }
+    const b = await addDoc(env, "broadcasts", { title: body.title || "", message: body.message || "", target, sent, at: Date.now() });
+    await audit(env, "BROADCAST", { title: body.title, target, sent }); return json({ ok: true, sent, id: b?.name });
   }
   if (path === "/api/admin/logs") return json({ logs: await listCol(env, "auditLogs") });
   if (path === "/api/admin/devices") return json({ devices: await listCol(env, "devices") });
