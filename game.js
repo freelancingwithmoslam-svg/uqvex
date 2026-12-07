@@ -93,7 +93,7 @@
   async function tryApiInit() {
     if (!CFG.apiBase || CFG.apiBase.includes("REPLACE")) return;
     try {
-      const c = await api("/api/config"); if (c && c.maps && c.miners) CAT = Object.assign({}, CAT, c);
+      const c = await api("/api/config"); if (c && c.maps && c.maps.length && c.miners && c.miners.length) CAT = Object.assign({}, CAT, c);
       const initData = window.Telegram?.WebApp?.initData || "";
       const dev = localStorage.getItem("uqvex_device") || ("dev_" + Math.random().toString(36).slice(2, 12));
       localStorage.setItem("uqvex_device", dev);
