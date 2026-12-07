@@ -49,8 +49,13 @@
     tx: [], claimedTasks: {}, settings: { haptic: true, sound: true, anim: true, accent: "gold" },
     refCode: "", lastTick: now(), joinedAt: now()
   });
-  let S = DEF();
-  try { const raw = localStorage.getItem("uqvex_state"); if (raw) S = Object.assign(DEF(), JSON.parse(raw)); } catch (e) {}
+  // Server state can carry null for fields that are empty maps in
+// Firestore (ownedMiners / assigned / ownedGear / claimedTasks) —
+// Object.assign would copy the null over the default and every
+// S.field[id] lookup would crash. Sanitize after every state load.
+const fixState = s => { const d = DEF(); for (const k of ["ownedMiners", "assigned", "ownedGear", "claimedTasks", "tx", "settings"]) if (s[k] == null) s[k] = d[k]; return s; };
+let S = DEF();
+  try { const raw = localStorage.getItem("uqvex_state"); if (raw) S = fixState(Object.assign(DEF(), JSON.parse(raw))); } catch (e) {}
   let session = localStorage.getItem("uqvex_session") || null;
   let apiMode = false, tgUser = null;
 
@@ -99,7 +104,7 @@
       localStorage.setItem("uqvex_device", dev);
       const a = await api("/api/auth", { initData, deviceId: dev, ref: new URLSearchParams(location.search).get("ref") || "" });
       session = a.session; localStorage.setItem("uqvex_session", session);
-      S = Object.assign(DEF(), a.state); tgUser = a.user; apiMode = true;
+      S = fixState(Object.assign(DEF(), a.state)); tgUser = a.user; apiMode = true;
     } catch (e) { apiMode = false; }
   }
 
@@ -333,7 +338,7 @@
     if (apiMode && !LOCAL_ONLY.includes(action)) {
       try {
         const r = await api("/api/action", { action, id: el?.dataset.id, site: el?.dataset.site, amount: $("#swapIn")?.value || $("#wdIn")?.value || undefined, code: $("#redeemIn")?.value || undefined });
-        if (r.state) { S = Object.assign(DEF(), r.state); save(); }
+        if (r.state) { S = fixState(Object.assign(DEF(), r.state)); save(); }
         if (r.message) toast(r.message);
         closeSheet(); render(); return;
       } catch (e) { toast(e.message || "Action failed"); return; }
