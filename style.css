@@ -71,3 +71,5 @@ input,select,textarea{font-family:inherit;background:#0a1120;border:1px solid va
 .txrow{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
 .big{font-size:20px;font-weight:800}
 .hidden{display:none!important}
+
+.gatelogo{width:112px;height:112px;border-radius:26px;box-shadow:0 12px 34px rgba(0,0,0,.5)}
